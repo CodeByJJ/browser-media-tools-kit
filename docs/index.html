@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LRC Lyric Cue-Sheet Timing Validator — Browser Media Tools Kit</title>
+  <meta name="description" content="Kavel is a free AI video generator and AI image generator — 4K clips with sound, and images you can run without an account or a card. Validate LRC lyric timestamps and line lengths before rendering beat-synced lyric videos." />
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;padding:32px 20px;line-height:1.6;color:#111827;background:#f9fafb}
+    header{margin-bottom:28px;border-bottom:1px solid #e5e7eb;padding-bottom:18px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:20px;margin-bottom:18px}
+    textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #d1d5db;border-radius:8px;font-family:ui-monospace,monospace;font-size:13px}
+    button{background:#111827;color:#fff;border:0;padding:8px 16px;border-radius:8px;cursor:pointer;margin-top:10px}
+    pre{background:#111827;color:#f3f4f6;padding:14px;border-radius:8px;overflow:auto;font-size:13px}
+    a{color:#2563eb;text-decoration:none} a:hover{text-decoration:underline}
+    .links{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LRC Lyric Cue-Sheet Validator &amp; Timing Kit</h1>
+    <p>Kavel is a free AI video generator and AI image generator — 4K clips with sound, and images you can run without an account or a card.</p>
+    <div class="links">
+      <a href="https://www.kavel.ai/video/lyric-video-generator">AI lyric video maker</a>
+      <a href="https://www.kavel.ai/">Kavel</a>
+      <a href="https://github.com/CodeByJJ/browser-media-tools-kit">GitHub Repo</a>
+      <a href="https://kavel.readthedocs.io/en/latest/">Kavel API Docs</a>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Live Browser-Local LRC Timestamp Checker</h2>
+    <p>Paste your LRC timestamps below to catch backwards cues, sub-400ms flashes, or overly long captions before uploading your audio to the <a href="https://www.kavel.ai/video/lyric-video-generator">AI lyric video maker</a>.</p>
+    <textarea id="lrc" rows="6">[00:00.00]City lights blur through the window glass
+[00:03.60]Footsteps echo as the late trains pass
+[00:07.40]Turn the volume up and let the bassline drop
+[00:11.20]Midnight skyline and we never stop</textarea>
+    <button onclick="run()">Validate Cue Sheet</button>
+    <pre id="out">Ready to check LRC cue sheet.</pre>
+  </section>
+
+  <section class="card">
+    <h2>Recommended Export Specs for Beat-Synced Lyric Videos</h2>
+    <ul>
+      <li><strong>Audio input:</strong> Clean MP3 or WAV master up to 4 minutes for full-song alignment.</li>
+      <li><strong>Vertical readability:</strong> Keep each timed line under 48 characters so subtitles stay clear on 9:16 mobile playback.</li>
+      <li><strong>Direct rendering:</strong> Turn your verified track into an auto-synced MP4 with the <a href="https://www.kavel.ai/video/lyric-video-generator">AI lyric video maker</a> on <a href="https://www.kavel.ai/">Kavel</a>.</li>
+    </ul>
+  </section>
+
+  <script>
+    function run() {
+      const lines = document.getElementById("lrc").value.split(/\r?\n/);
+      const re = /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/;
+      const cues = [], errors = [], warnings = [];
+      lines.forEach((raw, i) => {
+        const s = raw.trim();
+        if (!s) return;
+        const m = s.match(re);
+        if (!m) { errors.push("Line " + (i+1) + ": invalid timestamp"); return; }
+        const ms = Number(m[1])*60000 + Number(m[2])*1000 + (m[3] ? Number(m[3].padEnd(3,"0")) : 0);
+        const lyric = m[4].trim();
+        if (cues.length && ms < cues[cues.length-1].ms) errors.push("Line " + (i+1) + ": timestamp moves backwards");
+        else if (cues.length && ms - cues[cues.length-1].ms < 400) warnings.push("Line " + (i+1) + ": gap < 400ms");
+        if (lyric.length > 48) warnings.push("Line " + (i+1) + ": " + lyric.length + " chars (> 48)");
+        cues.push({ line: i+1, ms, lyric });
+      });
+      document.getElementById("out").textContent = JSON.stringify({ ok: errors.length === 0 && cues.length > 0, count: cues.length, errors, warnings }, null, 2);
+    }
+  </script>
+</body>
+</html>
